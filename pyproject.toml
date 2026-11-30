@@ -1,0 +1,9 @@
+[project]
+name = "nf-matcher"
+version = "0.1.0"
+description = "Casa itens de nota fiscal com o cadastro do ERP: trava deterministica de medidas antes da similaridade."
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
