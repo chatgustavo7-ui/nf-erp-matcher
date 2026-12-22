@@ -1,6 +1,7 @@
 import unittest
 
-from nf_matcher import extract_specs, match_item, specs_compatible
+from nf_matcher import extract_specs, match_all, match_item, specs_compatible
+from nf_matcher.matcher import trigram_cosine
 
 CATALOG = [
     "Cabo flexivel 10mm 750V azul",
@@ -51,6 +52,19 @@ class MatchTest(unittest.TestCase):
     def test_item_sem_relacao(self):
         m = match_item("Tinta acrilica branca 18L", CATALOG)
         self.assertEqual(m.status, "sem_correspondencia")
+
+    def test_texto_vazio_ou_so_stopwords_nao_casa(self):
+        self.assertEqual(trigram_cosine("", ""), 0.0)
+        self.assertEqual(trigram_cosine("de da", "para"), 0.0)
+        m = match_item("", ["", "Cabo flexivel 16 mm 750 V azul"])
+        self.assertIsNone(m.candidate)
+        self.assertEqual(m.status, "sem_correspondencia")
+
+    def test_match_all_aceita_iterador_como_catalogo(self):
+        items = ["CABO FLEXIVEL 16MM 750V AZUL", "Disjuntor tripolar 63A"]
+        matches = match_all(items, (c for c in CATALOG))
+        self.assertEqual(matches[0].candidate, "Cabo flexivel 16 mm 750 V azul")
+        self.assertEqual(matches[1].candidate, "Disjuntor tripolar 63A curva C")
 
 
 if __name__ == "__main__":

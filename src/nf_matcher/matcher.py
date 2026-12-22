@@ -24,6 +24,8 @@ def normalize(text: str) -> str:
 
 
 def _trigrams(text: str) -> Counter:
+    if not text:
+        return Counter()
     padded = f"  {text} "
     return Counter(padded[i : i + 3] for i in range(len(padded) - 2))
 
@@ -97,5 +99,6 @@ def match_item(
     )
 
 
-def match_all(items: Iterable[str], catalog: list[str], **kwargs) -> list[Match]:
-    return [match_item(i, catalog, **kwargs) for i in items]
+def match_all(items: Iterable[str], catalog: Iterable[str], **kwargs) -> list[Match]:
+    catalog_list = list(catalog)
+    return [match_item(i, catalog_list, **kwargs) for i in items]
