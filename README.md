@@ -1,6 +1,6 @@
-<img src=".github/assets/capa.png" alt="nf-matcher: Casa itens de nota fiscal sem confundir medidas." width="100%">
+<img src=".github/assets/capa.png" alt="GVC Match: Casa itens de nota fiscal sem confundir medidas." width="100%">
 
-# nf-matcher
+# GVC Match
 
 Casa as linhas de uma nota fiscal com o cadastro de itens do ERP, **sem confundir itens parecidos de medida diferente**.
 
