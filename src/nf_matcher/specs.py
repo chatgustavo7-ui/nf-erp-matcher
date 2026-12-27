@@ -42,3 +42,23 @@ def specs_compatible(a: dict[str, set[float]], b: dict[str, set[float]]) -> bool
         if a[unit].isdisjoint(b[unit]):
             return False
     return True
+
+
+def missing_specs(
+    wanted: dict[str, set[float]], candidates: list[dict[str, set[float]]]
+) -> dict[str, set[float]]:
+    """Medidas que a nota não informa e em que os candidatos divergem.
+
+    >>> missing_specs({"v": {750.0}}, [{"mm": {10.0}}, {"mm": {16.0}}])
+    {'mm': {16.0, 10.0}}
+    """
+    found: dict[str, list[set[float]]] = {}
+    for specs in candidates:
+        for unit, values in specs.items():
+            if unit not in wanted:
+                found.setdefault(unit, []).append(values)
+    return {
+        unit: set().union(*groups)
+        for unit, groups in found.items()
+        if any(groups[0].isdisjoint(g) for g in groups[1:])
+    }

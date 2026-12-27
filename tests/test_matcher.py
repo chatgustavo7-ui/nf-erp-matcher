@@ -1,6 +1,6 @@
 import unittest
 
-from nf_matcher import extract_specs, match_all, match_item, specs_compatible
+from nf_matcher import extract_specs, match_all, match_item, review_table, specs_compatible
 from nf_matcher.matcher import trigram_cosine
 
 CATALOG = [
@@ -65,6 +65,37 @@ class MatchTest(unittest.TestCase):
         matches = match_all(items, (c for c in CATALOG))
         self.assertEqual(matches[0].candidate, "Cabo flexivel 16 mm 750 V azul")
         self.assertEqual(matches[1].candidate, "Disjuntor tripolar 63A curva C")
+
+
+class MedidaAusenteTest(unittest.TestCase):
+    def test_nao_escolhe_bitola_sozinho(self):
+        # Antes devolvia "ok" com o cabo de 10mm: um palpite com cara de certeza.
+        m = match_item("Cabo flexivel 750V azul", CATALOG)
+        self.assertEqual(m.status, "revisar")
+        self.assertIn("mm: 10 ou 16 ou 25", m.reason)
+        self.assertEqual(set(m.alternatives), {c for c in CATALOG if c.startswith("Cabo")})
+
+    def test_mostra_os_candidatos_lado_a_lado(self):
+        texto = review_table(match_item("Cabo flexivel 750V azul", CATALOG))
+        self.assertIn("medida ausente", texto)
+        for bitola in ("10", "16", "25"):
+            self.assertRegex(texto, rf"(?m)^\d  Cabo .*\s{bitola}\s+750$")
+
+    def test_ordem_do_cadastro_nao_muda_a_decisao(self):
+        for catalogo in (CATALOG, CATALOG[::-1]):
+            self.assertEqual(match_item("Cabo flexivel 750V azul", catalogo).status, "revisar")
+
+    def test_segue_automatico_quando_so_existe_uma_opcao(self):
+        m = match_item("Disjuntor tripolar curva C", CATALOG)
+        self.assertEqual((m.status, m.alternatives), ("ok", ()))
+
+    def test_segue_automatico_quando_a_nota_informa_a_medida(self):
+        m = match_item("Cabo flexivel 16mm 750V azul", CATALOG)
+        self.assertEqual((m.status, m.candidate), ("ok", "Cabo flexivel 16 mm 750 V azul"))
+
+    def test_item_diferente_no_texto_nao_vira_alternativa(self):
+        m = match_item("Disjuntor tripolar curva C", CATALOG + ["Disjuntor monopolar 20A curva B residencial"])
+        self.assertEqual(m.status, "ok")
 
 
 if __name__ == "__main__":
