@@ -48,7 +48,7 @@ Para embeddings: veja [`examples/embeddings_adapter.py`](examples/embeddings_ada
 ## Testes
 
 ```bash
-PYTHONPATH=src python -m unittest discover -s tests -v   # 16 testes, sem dependências
+PYTHONPATH=src python -m unittest discover -s tests -v   # 19 testes, sem dependências
 ```
 
 ## Sobre este repositório

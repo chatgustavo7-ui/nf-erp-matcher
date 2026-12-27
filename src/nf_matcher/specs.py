@@ -7,9 +7,20 @@ import unicodedata
 
 # número + unidade; aceita "16MM", "16 mm", "16,5mm"
 _SPEC_RE = re.compile(
-    r"(?P<value>\d+(?:[.,]\d+)?)\s*(?P<unit>mm2|mm|kva|kv|kw|v|a|w|cm|m|pol|kg|l)(?![a-z])",
+    r"(?P<value>\d+(?:[.,]\d+)?)\s*(?P<unit>mm2|mm|kva|kv|kw|k|v|a|w|cm|m|pol|kg|l)(?![a-z])",
     re.IGNORECASE,
 )
+
+# Medidas que não vêm como número + unidade.
+# 3/4, 1 1/4, 1.1/2 (só denominador de polegada: 127/220V não é fração)
+_FRACAO_RE = re.compile(
+    r"(?<![\d/])(?:(?P<inteiro>\d+)[ .\-])?(?P<num>\d{1,2})/(?P<den>2|4|8|16|32|64)(?!\d)"
+)
+_POLEGADA_RE = re.compile(r"(?<![\d/.,])(?P<value>\d+(?:[.,]\d+)?)\s*(?:\"|''|”)")
+# 3x2,5mm: três vias
+_VIAS_RE = re.compile(r"(?<!\d)(?P<value>\d+)\s*x\s*(?=\d+(?:[.,]\d+)?\s*mm)", re.IGNORECASE)
+_POLOS_RE = re.compile(r"\b(?P<prefixo>mono|uni|bi|tri|tetra)polar(?:es)?\b", re.IGNORECASE)
+_POLOS = {"mono": 1.0, "uni": 1.0, "bi": 2.0, "tri": 3.0, "tetra": 4.0}
 
 
 def _strip_accents(text: str) -> str:
@@ -23,12 +34,27 @@ def extract_specs(text: str) -> dict[str, set[float]]:
 
     >>> extract_specs("Cabo flexível 16MM 750V")
     {'mm': {16.0}, 'v': {750.0}}
+    >>> extract_specs('Disjuntor bipolar, eletroduto 3/4"')
+    {'pol': {0.75}, 'polos': {2.0}}
     """
+    text = _strip_accents(text)
     specs: dict[str, set[float]] = {}
-    for m in _SPEC_RE.finditer(_strip_accents(text)):
-        unit = m.group("unit").lower()
-        value = float(m.group("value").replace(",", "."))
+
+    def add(unit: str, value: float) -> None:
         specs.setdefault(unit, set()).add(value)
+
+    for m in _SPEC_RE.finditer(text):
+        add(m.group("unit").lower(), float(m.group("value").replace(",", ".")))
+    for m in _FRACAO_RE.finditer(text):
+        num, den = int(m.group("num")), int(m.group("den"))
+        if num < den:
+            add("pol", int(m.group("inteiro") or 0) + num / den)
+    for m in _POLEGADA_RE.finditer(text):
+        add("pol", float(m.group("value").replace(",", ".")))
+    for m in _VIAS_RE.finditer(text):
+        add("vias", float(m.group("value")))
+    for m in _POLOS_RE.finditer(text):
+        add("polos", _POLOS[m.group("prefixo").lower()])
     return specs
 
 

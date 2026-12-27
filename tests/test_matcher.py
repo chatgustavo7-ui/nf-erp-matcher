@@ -98,5 +98,33 @@ class MedidaAusenteTest(unittest.TestCase):
         self.assertEqual(m.status, "ok")
 
 
+class MedidasSemUnidadeTest(unittest.TestCase):
+    """Polegada, polos, vias e temperatura de cor também separam itens."""
+
+    def test_nunca_casa_medida_diferente(self):
+        for nota, cadastro in [
+            ("Eletroduto PVC rosca 3/4", 'Eletroduto PVC rosca 1/2"'),
+            ("Eletroduto PVC rosca 3/4", 'Eletroduto PVC rosca 1"'),
+            ('Eletroduto PVC rosca 1 1/4"', 'Eletroduto PVC rosca 1/4"'),
+            ("Disjuntor bipolar 40A curva C", "Disjuntor tripolar 40A curva C"),
+            ("Cabo PP 3x2,5mm 750V", "Cabo PP 2x2,5mm 750V"),
+            ("Lampada LED 9W 6500K", "Lampada LED 9W 3000K"),
+        ]:
+            with self.subTest(nota=nota, cadastro=cadastro):
+                self.assertEqual(match_item(nota, [cadastro]).status, "sem_correspondencia")
+
+    def test_mesma_medida_escrita_de_outro_jeito_continua_casando(self):
+        for nota, cadastro in [
+            ("Eletroduto PVC rosca 3/4", 'Eletroduto PVC rosca 3/4"'),
+            ("Eletroduto PVC rosca 1.1/4", 'Eletroduto PVC rosca 1 1/4"'),
+            ("Cabo PP 3 x 2,5 mm 750V", "Cabo PP 3x2,5mm 750V"),
+        ]:
+            with self.subTest(nota=nota, cadastro=cadastro):
+                self.assertEqual(match_item(nota, [cadastro]).candidate, cadastro)
+
+    def test_tensao_dupla_nao_e_fracao(self):
+        self.assertEqual(extract_specs("Chuveiro 127/220V"), {"v": {220.0}})
+
+
 if __name__ == "__main__":
     unittest.main()
