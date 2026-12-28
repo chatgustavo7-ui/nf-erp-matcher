@@ -1,6 +1,6 @@
 import unittest
 
-from nf_matcher import extract_specs, match_all, match_item, review_table, specs_compatible
+from nf_matcher import extract_specs, match_all, match_item, review_table, specs_compatible, supplier_question
 from nf_matcher.matcher import trigram_cosine
 
 CATALOG = [
@@ -124,6 +124,32 @@ class MedidasSemUnidadeTest(unittest.TestCase):
 
     def test_tensao_dupla_nao_e_fracao(self):
         self.assertEqual(extract_specs("Chuveiro 127/220V"), {"v": {220.0}})
+
+
+class PerguntaAoFornecedorTest(unittest.TestCase):
+    def test_pergunta_so_o_que_falta(self):
+        m = match_item("Cabo flexivel 750V azul", CATALOG)
+        self.assertEqual(supplier_question(m), 'Em "Cabo flexivel 750V azul", qual é a medida em mm: 10, 16 ou 25?')
+        self.assertEqual(supplier_question(m, "en"), 'For "Cabo flexivel 750V azul", what is the size in mm: 10, 16 or 25?')
+        self.assertIn("perguntar ao fornecedor: Em ", review_table(m))
+
+    def test_ordem_do_cadastro_nao_muda_a_pergunta(self):
+        perguntas = {supplier_question(match_item("Cabo flexivel 750V azul", c)) for c in (CATALOG, CATALOG[::-1])}
+        self.assertEqual(len(perguntas), 1)
+
+    def test_polegada_sai_como_fracao(self):
+        m = match_item("Eletroduto PVC rosca", ['Eletroduto PVC rosca 3/4"', 'Eletroduto PVC rosca 1 1/4"', 'Eletroduto PVC rosca 1"'])
+        self.assertEqual(supplier_question(m), 'Em "Eletroduto PVC rosca", qual é a medida em polegadas: 3/4, 1 ou 1 1/4?')
+
+    def test_sem_medida_ausente_nao_ha_pergunta(self):
+        for item in ("Cabo flexivel 16mm 750V azul", "Tinta acrilica branca 18L"):
+            m = match_item(item, CATALOG)
+            self.assertIsNone(supplier_question(m))
+            self.assertNotIn("perguntar", review_table(m))
+
+    def test_idioma_desconhecido_e_erro(self):
+        with self.assertRaises(ValueError):
+            supplier_question(match_item("Cabo flexivel 750V azul", CATALOG), "fr")
 
 
 if __name__ == "__main__":

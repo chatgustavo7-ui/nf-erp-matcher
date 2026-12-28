@@ -4,7 +4,7 @@
 
 Casa as linhas de uma nota fiscal com o cadastro de itens do ERP, **sem confundir itens parecidos de medida diferente**.
 
-> 🇬🇧 *Matches invoice lines to an ERP item catalog. A deterministic spec guard (e.g. `16MM`, `35KV`, `750V`) runs before text similarity, so near-identical items with a different gauge or voltage are never merged. Zero dependencies; embeddings are an optional plug-in. When the invoice omits the measurement that tells candidates apart, nothing is picked automatically: it returns `revisar` (review) with the reason and the candidates side by side.*
+> 🇬🇧 *Matches invoice lines to an ERP item catalog. A deterministic spec guard (e.g. `16MM`, `35KV`, `750V`) runs before text similarity, so near-identical items with a different gauge or voltage are never merged. Zero dependencies; embeddings are an optional plug-in. When the invoice omits the measurement that tells candidates apart, nothing is picked automatically: it returns `revisar` (review) with the reason, the candidates side by side and the exact question to take back to the supplier.*
 
 ## O problema
 
@@ -14,7 +14,7 @@ Em orçamentos e notas de material elétrico, "Cabo flexível 16mm" e "Cabo flex
 
 1. **Trava determinística de medidas.** Extrai número + unidade (`16MM`, `16 mm`, `2,5mm`, `750V`, `63A`...). Se as duas descrições trazem a mesma unidade com valores diferentes, o candidato é **descartado**, não importa quão parecido o texto seja.
 2. **Similaridade de texto** só entre os candidatos que sobreviveram. O padrão é cosseno de trigramas de caracteres (somente biblioteca padrão); dá para plugar embeddings sem mexer na trava.
-3. **Medida ausente não vira palpite.** Se a nota não traz a bitola e o cadastro tem o mesmo cabo em 10 mm e 16 mm, o resultado é `revisar`, com o motivo e os candidatos lado a lado. Só segue sozinho quando o restante da descrição já aponta um único item.
+3. **Medida ausente não vira palpite.** Se a nota não traz a bitola e o cadastro tem o mesmo cabo em 10 mm e 16 mm, o resultado é `revisar`, com o motivo, os candidatos lado a lado e a pergunta exata para levar ao fornecedor. Só segue sozinho quando o restante da descrição já aponta um único item.
 4. **Três saídas:** `ok` (score alto), `revisar` (um humano confirma) e `sem_correspondencia`. Na dúvida, o sistema pergunta em vez de chutar.
 
 ```text
@@ -30,17 +30,19 @@ motivo: medida ausente na nota (mm: 10 ou 16), 2 candidatos
 #  candidato                       mm  v
 1  Cabo flexivel 10mm 750V azul    10  750
 2  Cabo flexivel 16 mm 750 V azul  16  750
+perguntar ao fornecedor: Em "Cabo flexivel 750V azul", qual é a medida em mm: 10 ou 16?
 ```
 
 ## Uso
 
 ```python
-from nf_matcher import match_item, review_table
+from nf_matcher import match_item, review_table, supplier_question
 
-m = match_item("CABO FLEXIVEL 16MM 750V", catalogo)
+m = match_item("Cabo flexivel 750V azul", catalogo)
 m.status, m.candidate, m.reason
 m.alternatives          # candidatos que só a medida ausente separa
 print(review_table(m))  # os mesmos, lado a lado
+supplier_question(m)    # 'Em "Cabo flexivel 750V azul", qual é a medida em mm: 10 ou 16?' (lang="en" para inglês)
 ```
 
 Para embeddings: veja [`examples/embeddings_adapter.py`](examples/embeddings_adapter.py).
